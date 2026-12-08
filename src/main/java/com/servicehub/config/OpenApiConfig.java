@@ -16,9 +16,9 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("ServiceHub API")
-                        .version("2.0.0")
+                        .version("3.0.0")
                         .description("API REST do ServiceHub com autenticação JWT. "
-                                + "Faça POST /api/auth/login e use o botão Authorize com o token."))
+                                + "Faça POST /api/v1/auth/login e use o botão Authorize com o token."))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));

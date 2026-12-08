@@ -59,7 +59,7 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyExistsException("Já existe um usuário cadastrado com este e-mail.");
         }
-        AppUser user = new AppUser(sanitizer.text(request.name()), email,
+        AppUser user = new AppUser(sanitizer.text(request.fullName()), email,
                 passwordEncoder.encode(request.password()), request.role());
         return toResponse(userRepository.save(user));
     }

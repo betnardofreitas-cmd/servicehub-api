@@ -48,9 +48,9 @@ class ClientControllerTest {
         when(clientService.create(any(ClientRequest.class)))
                 .thenReturn(new ClientResponse(1L, "Ana Souza", "ana@email.com", "(62) 99999-9999"));
 
-        mockMvc.perform(post("/api/clients").contentType(MediaType.APPLICATION_JSON).content(VALID_JSON))
+        mockMvc.perform(post("/api/v1/clients").contentType(MediaType.APPLICATION_JSON).content(VALID_JSON))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/clients/1"))
+                .andExpect(header().string("Location", "/api/v1/clients/1"))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.email").value("ana@email.com"));
     }
@@ -60,7 +60,7 @@ class ClientControllerTest {
     void post_comCamposInvalidos_retorna400ComDetalhes() throws Exception {
         String invalido = "{\"name\":\"\",\"email\":\"nao-e-email\",\"phone\":\"abc\"}";
 
-        mockMvc.perform(post("/api/clients").contentType(MediaType.APPLICATION_JSON).content(invalido))
+        mockMvc.perform(post("/api/v1/clients").contentType(MediaType.APPLICATION_JSON).content(invalido))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.details.name").exists())
@@ -73,7 +73,7 @@ class ClientControllerTest {
     @Test
     @WithMockUser(roles = "CLIENT")
     void post_comPapelClient_retorna403() throws Exception {
-        mockMvc.perform(post("/api/clients").contentType(MediaType.APPLICATION_JSON).content(VALID_JSON))
+        mockMvc.perform(post("/api/v1/clients").contentType(MediaType.APPLICATION_JSON).content(VALID_JSON))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -82,7 +82,7 @@ class ClientControllerTest {
 
     @Test
     void get_semToken_retorna401() throws Exception {
-        mockMvc.perform(get("/api/clients"))
+        mockMvc.perform(get("/api/v1/clients"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
     }
@@ -93,7 +93,7 @@ class ClientControllerTest {
         when(clientService.findAll())
                 .thenReturn(List.of(new ClientResponse(1L, "Ana Souza", "ana@email.com", "(62) 99999-9999")));
 
-        mockMvc.perform(get("/api/clients"))
+        mockMvc.perform(get("/api/v1/clients"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -103,15 +103,15 @@ class ClientControllerTest {
     void getById_inexistente_retorna404() throws Exception {
         when(clientService.findById(99L)).thenThrow(new ResourceNotFoundException("Cliente com ID 99 não encontrado."));
 
-        mockMvc.perform(get("/api/clients/99"))
+        mockMvc.perform(get("/api/v1/clients/99"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Cliente com ID 99 não encontrado."));
+                .andExpect(jsonPath("$.detail").value("Cliente com ID 99 não encontrado."));
     }
 
     @Test
     @WithMockUser(roles = "PROVIDER")
     void delete_comProvider_retorna403() throws Exception {
-        mockMvc.perform(delete("/api/clients/1"))
+        mockMvc.perform(delete("/api/v1/clients/1"))
                 .andExpect(status().isForbidden());
 
         verify(clientService, never()).delete(any());

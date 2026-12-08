@@ -42,7 +42,7 @@ class AuthFlowIntegrationTest {
         String adminToken = login("admin@servicehub.com", "Admin@123");
 
         // ADMIN cria cliente -> 201
-        MvcResult created = mockMvc.perform(post("/api/clients")
+        MvcResult created = mockMvc.perform(post("/api/v1/clients")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"<script>x</script>Ana\",\"email\":\"ANA@email.com\",\"phone\":\"(62) 99999-9999\"}"))
@@ -53,46 +53,46 @@ class AuthFlowIntegrationTest {
         long id = mapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
 
         // usuário CLIENT se cadastra e faz login
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Carlos\",\"email\":\"carlos@email.com\",\"password\":\"Senha123\",\"role\":\"CLIENT\"}"))
                 .andExpect(status().isCreated());
         String clientToken = login("carlos@email.com", "Senha123");
 
         // CLIENT pode consultar por ID -> 200
-        mockMvc.perform(get("/api/clients/" + id).header("Authorization", "Bearer " + clientToken))
+        mockMvc.perform(get("/api/v1/clients/" + id).header("Authorization", "Bearer " + clientToken))
                 .andExpect(status().isOk());
 
         // CLIENT não pode criar -> 403
-        mockMvc.perform(post("/api/clients")
+        mockMvc.perform(post("/api/v1/clients")
                         .header("Authorization", "Bearer " + clientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Bia\",\"email\":\"bia@email.com\",\"phone\":\"(62) 98888-8888\"}"))
                 .andExpect(status().isForbidden());
 
         // CLIENT não pode listar usuários (rota de ADMIN) -> 403
-        mockMvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + clientToken))
+        mockMvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + clientToken))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void login_comSenhaErrada_retorna401() throws Exception {
-        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"admin@servicehub.com\",\"password\":\"errada\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("E-mail ou senha inválidos."));
+                .andExpect(jsonPath("$.detail").value("E-mail ou senha inválidos."));
     }
 
     @Test
     void rotaProtegida_comTokenAdulterado_retorna401() throws Exception {
         String token = login("admin@servicehub.com", "Admin@123");
 
-        mockMvc.perform(get("/api/clients").header("Authorization", "Bearer " + token + "x"))
+        mockMvc.perform(get("/api/v1/clients").header("Authorization", "Bearer " + token + "x"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void register_naoPermiteAutoCadastroComoAdmin() throws Exception {
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Mal\",\"email\":\"mal@email.com\",\"password\":\"Senha123\",\"role\":\"ADMIN\"}"))
                 .andExpect(status().isBadRequest());
     }
@@ -108,7 +108,7 @@ class AuthFlowIntegrationTest {
     @Test
     void graphql_listaClientes_comTokenAdmin() throws Exception {
         String adminToken = login("admin@servicehub.com", "Admin@123");
-        mockMvc.perform(post("/api/clients")
+        mockMvc.perform(post("/api/v1/clients")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ana\",\"email\":\"ana@email.com\",\"phone\":\"(62) 99999-9999\"}"))
@@ -122,7 +122,7 @@ class AuthFlowIntegrationTest {
 
     @Test
     void graphql_mutationCreateClient_comPapelClient_retornaErroForbidden() throws Exception {
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Dani\",\"email\":\"dani@email.com\",\"password\":\"Senha123\",\"role\":\"CLIENT\"}"))
                 .andExpect(status().isCreated());
         String clientToken = login("dani@email.com", "Senha123");
@@ -142,12 +142,12 @@ class AuthFlowIntegrationTest {
     }
 
     private String login(String email, String password) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("Bearer"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andReturn();
-        return mapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        return mapper.readTree(result.getResponse().getContentAsString()).get("accessToken").asText();
     }
 
     /** O handler HTTP do Spring GraphQL pode responder de forma assíncrona; nesse caso fazemos o asyncDispatch. */

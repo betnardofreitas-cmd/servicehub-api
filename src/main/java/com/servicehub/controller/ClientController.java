@@ -20,7 +20,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/clients")
+@RequestMapping("/api/v1/clients")
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Clientes", description = "Operações de cadastro e gerenciamento de clientes do ServiceHub")
 public class ClientController {
@@ -60,7 +60,7 @@ public class ClientController {
             @Valid @RequestBody ClientRequest request) {
 
         ClientResponse response = service.create(request);
-        return ResponseEntity.created(URI.create("/api/clients/" + response.id())).body(response);
+        return ResponseEntity.created(URI.create("/api/v1/clients/" + response.id())).body(response);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','PROVIDER')")

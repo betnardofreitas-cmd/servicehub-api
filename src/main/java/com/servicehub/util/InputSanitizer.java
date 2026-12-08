@@ -1,6 +1,5 @@
 package com.servicehub.util;
 
-import org.apache.commons.text.StringEscapeUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;
@@ -19,7 +18,9 @@ public class InputSanitizer {
             return null;
         }
         String normalized = value.strip().replaceAll("\\s+", " ");
-        return StringEscapeUtils.escapeHtml4(normalized);
+        // escapa só os caracteres especiais de HTML; acentos (ã, ç...) ficam legíveis
+        return normalized.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     /** E-mail: trim + minúsculas, para que "Ana@Email.com " e "ana@email.com" sejam o mesmo e-mail. */

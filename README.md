@@ -1,180 +1,58 @@
 # ServiceHub API
 
-API REST desenvolvida em Java 21 + Spring Boot para o projeto PBL ServiceHub.
+API REST em **Java 21 + Spring Boot 3.5** que conecta prestadores de serviço a clientes: cadastro e login com JWT, publicação de serviços, contratação (ordens de serviço), mudança de status e avaliações públicas.
 
-## Objetivo do checkpoint
-
-Implementar uma primeira entrega funcional do ServiceHub com:
-
-- Spring Boot;
-- Spring Web;
-- Spring Data JPA;
-- PostgreSQL;
-- SpringDoc OpenAPI / Swagger;
-- CRUD completo de Clientes;
-- validação de dados;
-- tratamento de erros 400, 404 e 409;
-- separação Controller / Service / Repository.
-
-## Tecnologias
-
-- Java 21
-- Spring Boot 3.5.6
-- Maven
-- PostgreSQL 16
-- Spring Data JPA / Hibernate
-- SpringDoc OpenAPI
-
-## Pré-requisitos
-
-- JDK 21
-- Maven 3.9+
-- Docker e Docker Compose
-
-## Como executar
-
-1. Suba o PostgreSQL:
+## Como rodar (sem passo manual)
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-2. Execute a API:
+- API: http://localhost:8090 (teste: `GET http://localhost:8090/api/v1/info`)
+- Swagger: http://localhost:8090/swagger-ui.html
+- GraphQL: `POST http://localhost:8090/graphql` (GraphiQL em `/graphiql`)
 
-```bash
-mvn spring-boot:run
-```
+O compose sobe o PostgreSQL 16 e a API. O CORS já libera `http://localhost:5173`, a origem da bancada de testes.
 
-Ou, no IntelliJ IDEA, execute `ServicehubApiApplication`.
+## Endpoints principais (`/api/v1`)
 
-A API ficará disponível em:
+| Método | Rota | Quem |
+|---|---|---|
+| GET | `/info` | público |
+| POST | `/auth/register` | público (PROVIDER ou CLIENT) |
+| POST | `/auth/login` | público, devolve `accessToken` |
+| POST | `/services` | PROVIDER |
+| GET | `/services`, `/services/{id}`, `/services/{id}/reviews` | público |
+| POST | `/service-requests` | CLIENT (nasce `PENDING`, `totalPrice` = preço do serviço) |
+| GET | `/service-requests`, `/service-requests/{id}` | participantes |
+| PATCH | `/service-requests/{id}/status` | prestador: ACCEPTED, REJECTED, IN_PROGRESS, COMPLETED; cliente: CANCELLED |
+| POST | `/service-requests/{id}/reviews` | CLIENT da ordem, depois de COMPLETED, uma vez |
+| CRUD | `/clients` | ADMIN (fase 1) |
+| GET | `/admin/users` | ADMIN |
 
-```text
-http://localhost:8080
-```
+Os erros seguem **ProblemDetail (RFC 9457)**, `application/problem+json`: sem token → 401 `.../unauthorized`, papel errado → 403 `.../forbidden`, transição inválida → 409 `.../invalid-transition`.
 
-Swagger UI:
+## Segurança
+- Senhas com BCrypt; JWT HS256 com `sub` = e-mail e claim `roles`.
+- `@PreAuthorize` por papel; dono da ordem verificado no service.
+- Bean Validation nos DTOs e sanitização de texto livre (escape de HTML).
 
-```text
-http://localhost:8080/swagger-ui.html
-```
+## Testes
 
-OpenAPI JSON:
-
-```text
-http://localhost:8080/v3/api-docs
-```
-
-## CRUD de Clientes
-
-### POST /api/clients
-
-```json
-{
-  "name": "Bernardo Faria",
-  "email": "bernardo@email.com",
-  "phone": "(62) 99999-9999"
-}
-```
-
-Retorno esperado: `201 Created`.
-
-### GET /api/clients
-
-Retorno esperado: `200 OK`.
-
-### GET /api/clients/{id}
-
-Retorno esperado: `200 OK`.
-
-Cliente inexistente: `404 Not Found`.
-
-### PUT /api/clients/{id}
-
-```json
-{
-  "name": "Bernardo Faria Atualizado",
-  "email": "bernardo.novo@email.com",
-  "phone": "(62) 98888-8888"
-}
-```
-
-Retorno esperado: `200 OK`.
-
-### DELETE /api/clients/{id}
-
-Retorno esperado: `204 No Content`.
-
-## Tratamento de erros
-
-- `400 Bad Request`: campos obrigatórios ou formato inválido.
-- `404 Not Found`: cliente não encontrado.
-- `409 Conflict`: e-mail já utilizado.
-
-## Estrutura
-
-```text
-src/main/java/com/servicehub/
-├── controller/
-├── service/
-├── repository/
-├── model/
-├── dto/
-├── exception/
-└── config/
-```
-
-## Fase 2 — Segurança, JWT, GraphQL e testes (Aulas 8, 9 e 10)
-
-Ver seção **Fase 2** abaixo.
-
-## Observação para o checkpoint
-
-Este checkpoint implementa o primeiro recurso funcional do domínio ServiceHub. As demais entidades e funcionalidades podem ser incorporadas progressivamente nas próximas etapas do projeto.
-
-
----
-
-## Fase 2
-
-### Aula 8 — Segurança e validação
-- `config/SecurityConfig`: `SecurityFilterChain` stateless, CSRF desabilitado (API com token), rotas públicas `/api/auth/**`, Swagger e `/graphiql`; demais rotas exigem autenticação.
-- Senhas com `BCryptPasswordEncoder` (entidade `AppUser`, coluna `password_hash`).
-- Bean Validation nos DTOs (`@NotBlank`, `@Email`, `@Size`, `@Pattern`, `@NotNull`) + `GlobalExceptionHandler` (400, 401, 403, 404, 409, 500 no formato `ApiError`).
-- Sanitização em `util/InputSanitizer` (Apache Commons Text): trim, escape de HTML, e-mail em minúsculas. Aplicada no `ClientService` e `AuthService`.
-- `@PreAuthorize` por método nos controllers (`@EnableMethodSecurity`).
-
-### Aula 9 — JWT, papéis e endpoint alternativo
-- `POST /api/auth/login` → JWT HS256 (jjwt 0.12) com claim `roles`. `POST /api/auth/register` cria PROVIDER ou CLIENT (ADMIN é recusado com 400).
-- `security/JwtAuthFilter` (OncePerRequestFilter) valida `Authorization: Bearer <token>` e popula o `SecurityContextHolder`.
-- ADMIN inicial criado pelo `DataInitializer` (variáveis `ADMIN_EMAIL` / `ADMIN_PASSWORD`; padrão `admin@servicehub.com` / `Admin@123`).
-
-| Rota | ADMIN | PROVIDER | CLIENT | sem token |
-|---|---|---|---|---|
-| `POST /api/clients` | 201 | 403 | 403 | 401 |
-| `GET /api/clients` | 200 | 200 | 403 | 401 |
-| `GET /api/clients/{id}` | 200 | 200 | 200 | 401 |
-| `PUT /api/clients/{id}` | 200 | 403 | 403 | 401 |
-| `DELETE /api/clients/{id}` | 204 | 403 | 403 | 401 |
-| `GET /api/admin/users` | 200 | 403 | 403 | 401 |
-
-- **GraphQL** em `POST /graphql` (schema `src/main/resources/graphql/schema.graphqls`, controller `graphql/ClientGraphQLController`), com as mesmas regras de papel. Playground: `http://localhost:8080/graphiql`.
-
-```graphql
-query { clients { id name email } }
-mutation { createClient(input: {name: "Ana", email: "ana@email.com", phone: "(62) 99999-9999"}) { id } }
-```
-
-### Aula 10 — Testes
 ```bash
 mvn test
 ```
-Usa H2 em memória (`src/test/resources/application.properties`), não precisa de Docker.
 
-| Classe | Tipo | O que verifica |
-|---|---|---|
-| `service/ClientServiceTest` | Unitário (Mockito) | sanitização, 409 de e-mail duplicado, 404, delete |
-| `service/AuthServiceTest` | Unitário (Mockito) | recusa de ADMIN, senha salva como hash, login gera token |
-| `security/JwtServiceTest` | Unitário | token válido, adulterado e expirado |
-| `controller/ClientControllerTest` | MockMvc (`@WebMvcTest`) | 201, 400, 401, 403, 404 por papel |
-| `integration/AuthFlowIntegrationTest` | Integração (`@SpringBootTest`) | login → token → rotas por papel, BCrypt, GraphQL |
+Os testes também rodam no GitHub Actions a cada push. São de quatro tipos:
+- unitários com Mockito;
+- de controller com MockMvc;
+- de integração com H2, incluindo `ServiceFlowIntegrationTest`, que reproduz os 15 passos da bancada;
+- unitário da máquina de estados.
+
+## Decisões (ADRs)
+- [0001 — GraphQL como endpoint alternativo](docs/adr/0001-graphql-como-endpoint-alternativo.md)
+- [0002 — Erros em ProblemDetail](docs/adr/0002-erros-em-problemdetail.md)
+- [0003 — Máquina de estados da ordem](docs/adr/0003-maquina-de-estados-da-ordem.md)
+
+## Histórico
+Fase 1 (CRUD de clientes) → Aula 8 (Security, BCrypt, validação) → Aula 9 (JWT, papéis, GraphQL) → Aula 10 (testes) → **Fase 3**: marketplace completo, ProblemDetail, Docker da API e CORS.

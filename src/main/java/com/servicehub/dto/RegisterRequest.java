@@ -1,5 +1,6 @@
 package com.servicehub.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.servicehub.model.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
@@ -8,7 +9,8 @@ import jakarta.validation.constraints.*;
 public record RegisterRequest(
         @NotBlank(message = "O nome é obrigatório")
         @Size(max = 120, message = "O nome deve ter no máximo 120 caracteres")
-        @Schema(example = "Maria Prestadora") String name,
+        @JsonAlias("name")
+        @Schema(example = "Maria Prestadora") String fullName,
 
         @NotBlank(message = "O e-mail é obrigatório")
         @Email(message = "Informe um e-mail válido")

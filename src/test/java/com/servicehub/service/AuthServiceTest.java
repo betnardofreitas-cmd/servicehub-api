@@ -82,7 +82,7 @@ class AuthServiceTest {
 
         AuthResponse response = authService.login(new LoginRequest("admin@servicehub.com", "Admin@123"));
 
-        assertThat(response.token()).isEqualTo("token.jwt.fake");
+        assertThat(response.accessToken()).isEqualTo("token.jwt.fake");
         assertThat(response.role()).isEqualTo("ADMIN");
     }
 
